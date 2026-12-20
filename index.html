@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Từ phổ và đường sức từ 3D, AR</title>
+<meta name="description" content="Thực tế ảo tăng cường (AR) từ phổ và đường sức từ 3D khép kín: nam châm thẳng, nam châm chữ U, dòng điện thẳng, vòng dây, ống dây. Nhận nam châm thật và bàn tay thật qua camera.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M28 8H14a8 8 0 0 0-8 8' fill='none' stroke='%23d3222a' stroke-width='7'/%3E%3Cpath d='M28 24H14a8 8 0 0 1-8-8' fill='none' stroke='%231f5fcf' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header><h1>Từ phổ và đường sức từ</h1><nav id="kinds" aria-label="Chọn nguồn từ trường"></nav></header>
+  <main id="view">
+    <canvas id="cam" width="2" height="2" aria-hidden="true"></canvas>
+    <canvas id="gl" aria-label="Hình 3D đường sức từ. Kéo để xoay, chụm hai ngón hoặc lăn chuột để phóng to."></canvas>
+    <div id="labels"></div>
+    <div id="top"><p id="hint" role="status" hidden></p><div id="chips"></div></div>
+    <div id="bar"></div>
+  </main>
+  <aside id="panel">
+    <div id="tabs" role="group" aria-label="Nội dung"><button data-t="set">Điều chỉnh</button><button data-t="learn">Bài học</button><button id="sheetX" aria-label="Đóng bảng">✕</button></div>
+    <section data-t="set">
+      <div id="realBox" hidden>
+        <h2>Nam châm thật</h2>
+        <p>Đặt nam châm hai màu (N đỏ, S xanh) lên mặt bàn, hướng camera vào. Nhận được nhiều nam châm cùng lúc.</p>
+        <div class="row"><button id="addBar">Thêm nam châm thẳng</button><button id="addU">Thêm nam châm chữ U</button></div>
+        <p class="note">Nam châm không sơn hai màu: bấm Thêm, hình sẽ dừng lại, rồi kéo các chấm N, S vào đúng hai cực trên ảnh.</p>
+        <div class="ctl" id="tiltBox"><label for="tilt">Góc nghiêng camera</label><output id="tiltOut"></output><input id="tilt" type="range" min="0" max="65" step="1"></div>
+        <p class="note" id="tiltNote">0° khi camera nhìn thẳng từ trên xuống.</p>
+        <div class="row"><button id="pickN">Lấy màu cực N</button><button id="pickS">Lấy màu cực S</button><button id="pick0">Màu mặc định</button></div>
+        <p class="note">Nếu nam châm có màu khác, bấm nút rồi chạm vào cực đó trên hình.</p>
+      </div>
+      <div id="handBox" hidden>
+        <h2>Quy tắc nắm tay phải</h2>
+        <p id="handTxt"></p>
+      </div>
+      <div id="camBox" class="row" hidden><button id="flip">Đổi camera</button><button id="photo">Chọn ảnh có sẵn</button><button id="sample">Ảnh mẫu</button><input id="file" type="file" accept="image/*" hidden></div>
+      <h2 id="setT">Hiển thị</h2>
+      <div class="seg" id="dim" role="group" aria-label="Cách vẽ đường sức"><button data-d="3">Không gian 3D</button><button data-d="2">Một mặt phẳng</button></div>
+      <label class="chk"><input type="checkbox" id="cLines">Đường sức từ</label>
+      <label class="chk"><input type="checkbox" id="cFil">Từ phổ (mạt sắt)</label>
+      <button id="tap">Rắc lại mạt sắt rồi gõ nhẹ</button>
+      <div id="magBox">
+        <div class="ctl"><label for="dens">Số đường sức</label><output id="densO"></output><input id="dens" type="range" min="1" max="5" step="1"></div>
+        <label class="chk" id="seeBox"><input type="checkbox" id="see">Nhìn xuyên thân nam châm</label>
+      </div>
+      <div id="curBox">
+        <div class="ctl"><label for="I">Cường độ dòng điện I</label><output id="IO"></output><input id="I" type="range" min="1" max="10" step="0.5"></div>
+        <div class="ctl" id="nBox"><label for="N">Số vòng dây N</label><output id="NO"></output><input id="N" type="range" min="4" max="20" step="2"></div>
+        <dl id="nums"></dl>
+      </div>
+    </section>
+    <section data-t="learn" hidden id="learn"></section>
+  </aside>
+</div>
+<dialog id="dlg">
+  <h2>Xem trong không gian thật</h2>
+  <p id="err" role="alert"></p>
+  <div id="xrOpt" hidden><button id="goXR" class="main wide">Đặt lên mặt bàn</button><p>Quét điện thoại quanh mặt bàn, chạm để đặt mô hình rồi đi vòng quanh quan sát. Không cần in thẻ.</p></div>
+  <button id="goCam" class="main wide">Camera và thẻ AR</button>
+  <p>Hướng camera vào <a href="the-ar.html" target="_blank" rel="noopener">thẻ AR đã in</a>, mô hình đứng trên thẻ. Chưa có thẻ, mô hình hiện giữa khung hình và em kéo để xoay.</p>
+  <button id="dlgX" class="wide">Đóng</button>
+</dialog>
+<script src="lib/three.min.js"></script>
+<script src="lib/cv.js"></script>
+<script src="lib/aruco.js"></script>
+<script src="physics.js"></script>
+<script src="vision.js"></script>
+<script src="scene.js"></script>
+<script src="hand.js"></script>
+<script src="ar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Thẻ AR và nam châm giấy</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@page{size:A4;margin:10mm}
+body{font:12pt/1.45 "Be Vietnam Pro","Segoe UI",Roboto,sans-serif;color:#000;background:#fff;margin:0 auto;max-width:190mm;padding:16px}
+section{border:1px dashed #888;margin:0 auto 8mm;padding:4mm;text-align:center}.the{max-width:132mm}
+h1{font-size:14pt;margin:0 0 3mm}#c svg{display:block;shape-rendering:crispEdges;width:100%;max-width:120mm;height:auto;margin:auto}#giay svg{width:100%;height:auto;display:block;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+button{font:inherit;padding:8px 16px;min-height:44px}a{color:#1a4fa8}
+@media print{.no{display:none}body{padding:0}.trang{break-before:page}}
+</style></head><body>
+<div class="no"><p><button onclick="print()">In thẻ</button></p><p>Trang 1 là thẻ để đặt mô hình 3D. Trang 2 là nam châm giấy, dùng để thử chế độ nam châm thật khi chưa có nam châm hai màu. Giữ nguyên viền trắng quanh ô đen của thẻ. Thẻ số 1 của các bài AR khác cũng dùng được.</p></div>
+<section class="the"><h1>Thẻ AR: từ phổ và đường sức từ</h1><div id="c"></div></section>
+<section class="trang" id="giay"><h1>Nam châm giấy: cắt rời từng chiếc, đặt lên mặt bàn</h1>
+<svg viewBox="0 0 180 190" font-family="Arial" font-weight="700" font-size="13" fill="#fff" text-anchor="middle" role="img" aria-label="Hai nam châm thẳng và một nam châm chữ U, cực N đỏ, cực S xanh">
+<g id="b"><rect x="20" y="8" width="70" height="26" fill="#1f5fcf"/><rect x="90" y="8" width="70" height="26" fill="#d3222a"/><text x="32" y="26">S</text><text x="148" y="26">N</text></g><use href="#b" y="40"/>
+<path d="M150 97H75A35 35 0 0 0 40 132" fill="none" stroke="#d3222a" stroke-width="26"/><path d="M150 167H75A35 35 0 0 1 40 132" fill="none" stroke="#1f5fcf" stroke-width="26"/><text x="140" y="102">N</text><text x="140" y="172">S</text></svg></section>
+<script src="lib/cv.js"></script><script src="lib/aruco.js"></script>
+<script>document.getElementById('c').innerHTML = new AR.Dictionary('ARUCO_MIP_36h12').generateSVG(1);</script>
+</body></html>
