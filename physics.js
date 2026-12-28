@@ -54,13 +54,18 @@
       const [x, y, z] = p, k1 = dir(x, y, z, d), k2 = dir(x + h / 2 * k1[0], y + h / 2 * k1[1], z + h / 2 * k1[2], d), k3 = dir(x + h / 2 * k2[0], y + h / 2 * k2[1], z + h / 2 * k2[2], d), k4 = dir(x + h * k3[0], y + h * k3[1], z + h * k3[2], d);
       return [0, 1, 2].map(i => p[i] + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
     };
-    const stepSize = p => { let h = 1e9; ms.forEach((m, i) => { const l = toLocal(m, p[0], p[2]), q = m.type === 'bar' ? hyp(Math.abs(l[0]) - m.L / 2, p[1], l[1]) : hyp(l[0] - m.L, p[1], Math.abs(l[1]) - m.R); h = Math.min(h, Math.max(m.W * .13, Math.min(q * .16, S[i] * .2))); }); return h; };
+    const stepSize = p => { let h = 1e9; ms.forEach((m, i) => { const l = toLocal(m, p[0], p[2]), q = m.type === 'bar' ? hyp(Math.abs(l[0]) - m.L / 2, p[1], l[1]) : hyp(l[0] - m.L, p[1], Math.abs(l[1]) - m.R); h = Math.min(h, Math.max(m.W * (ms.length > 1 && Math.abs(l[0]) > m.L / 2 ? .05 : .13), Math.min(q * .16, S[i] * .2))); }); return h; };
     // Tiết diện gieo: bar ở x = 0, U ở sát mặt cực của nhánh z âm. Trả về toạ độ qua mặt tiết diện (f: khoảng có dấu tới mặt đó).
     const cut = (m, p) => { const [x, z] = toLocal(m, p[0], p[2]); return m.type === 'bar' ? { f: x, t: z, y: p[1], ok: Math.abs(z) <= m.W * .52 && Math.abs(p[1]) <= m.T * .52 } : { f: x - m.L * .94, t: z + m.R, y: p[1], ok: Math.abs(z + m.R) <= m.W * .52 && Math.abs(p[1]) <= m.T * .52 }; };
     function run(seed, home, d) {
       const pts = [seed]; let p = seed, prev = ms.map(m => cut(m, p)), hits = [];
       for (let n = 0; n < 900; n++) {
-        const q = step(p, stepSize(p), d);
+        const h = stepSize(p);
+        if (ms.length > 1 && n > 2) {                          // bước tới sẽ vượt qua điểm B = 0, nơi đường sức không có chiều xác định: dừng tại đó
+          const u = dir(...p, d), B0 = hyp(...a), v = dir(p[0] + h * u[0], p[1] + h * u[1], p[2] + h * u[2], d);
+          if (B0 < .12 && u[0] * v[0] + u[1] * v[1] + u[2] * v[2] < .5) return { pts, end: 'null', hits };
+        }
+        const q = step(p, h, d);
         for (let i = 0; i < ms.length; i++) {
           const c = cut(ms[i], q), b = prev[i]; prev[i] = c;
           if (n > 2 && c.ok && b.ok && b.f * c.f <= 0 && b.f !== c.f) {

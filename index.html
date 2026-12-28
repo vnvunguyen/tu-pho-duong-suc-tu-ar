@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Từ phổ và đường sức từ 3D, AR</title>
-<meta name="description" content="Thực tế ảo tăng cường (AR) từ phổ và đường sức từ 3D khép kín: nam châm thẳng, nam châm chữ U, dòng điện thẳng, vòng dây, ống dây. Nhận nam châm thật và bàn tay thật qua camera.">
+<meta name="description" content="Thực tế ảo tăng cường (AR) từ phổ và đường sức từ 3D khép kín: nam châm thẳng, nam châm chữ U, hai nam châm cùng cực hoặc trái cực, dòng điện thẳng, vòng dây, ống dây. Nhận nam châm thật và bàn tay thật qua camera.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M28 8H14a8 8 0 0 0-8 8' fill='none' stroke='%23d3222a' stroke-width='7'/%3E%3Cpath d='M28 24H14a8 8 0 0 1-8-8' fill='none' stroke='%231f5fcf' stroke-width='7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +38,13 @@
         <p id="handTxt"></p>
       </div>
       <div id="camBox" class="row" hidden><button id="flip">Đổi camera</button><button id="photo">Chọn ảnh có sẵn</button><button id="sample">Ảnh mẫu</button><input id="file" type="file" accept="image/*" hidden></div>
+      <div id="pairBox" hidden>
+        <h2>Hai nam châm</h2>
+        <div class="seg" id="pairS" role="group" aria-label="Hai cực đối diện"><button data-s="1">Cùng cực</button><button data-s="0">Trái cực</button></div>
+        <p class="note" id="pairT"></p>
+        <div class="ctl"><label for="gap">Khoảng cách hai cực</label><output id="gapO"></output><input id="gap" type="range" min="0.38" max="4.94" step="0.38"></div>
+        <p class="note">Mỗi thanh nam châm dài 10 cm.</p>
+      </div>
       <h2 id="setT">Hiển thị</h2>
       <div class="seg" id="dim" role="group" aria-label="Cách vẽ đường sức"><button data-d="3">Không gian 3D</button><button data-d="2">Một mặt phẳng</button></div>
       <label class="chk"><input type="checkbox" id="cLines">Đường sức từ</label>

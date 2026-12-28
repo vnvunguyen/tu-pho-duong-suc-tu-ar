@@ -20,6 +20,16 @@ const s = P.coilB({ type: 'coil', R: .5, H: 40, N: 400 }, .2, 0, [0, 0]); ok('Tr
 const L = P.traceCurrent({ type: 'coil', R: 1, H: 4, N: 10 }, { spokes: 4, fr: [.5, .7, .9], far: 12, I: 1 }); ok('Ống dây: đường sức khép kín', L.filter(x => x.closed).length >= 8, L.filter(x => x.closed).length + '/' + L.length);
 const w = P.traceCurrent({ type: 'wire' }, { planar: true, radii: [1], I: 1 })[0].pts; ok('Dây thẳng: B quay thuận theo quy tắc nắm tay phải', w[0][2] * w[1][0] - w[0][0] * w[1][2] > 0);
 
+// Hai nam châm thẳng đối diện nhau
+for (const gap of [.38, 1.52, 4.94]) {
+  const two = same => [-1, 1].map(s => ({ type: 'bar', x: s * (gap / 2 + 1.9), z: 0, a: 0, L: 3.8, W: 1.1, T: .8, p: s > 0 && same ? -1 : 1 })), nn = two(true), ns = two(false);
+  ok('Hai cực N đối diện, khe ' + gap + ': B ở giữa bằng 0', Math.hypot(...B(nn, 0, 0, 0)) < 1e-9);
+  ok('  trái cực: B trong khe hướng N sang S, mạnh hơn một thanh', B(ns, 0, 0, 0)[0] > 1.9 * B(ns[0], 0, 0, 0)[0]);
+  const cross = l => l.some((l) => l.pts.some((p, i) => i && l.pts[i - 1][0] * p[0] < 0 && Math.hypot(p[1], p[2]) < .6)), t = Date.now(), a = P.traceMagnets(nn, { rings: 3, spokes: 8, far: 3.5 }), b = P.traceMagnets(ns, { rings: 3, spokes: 8, far: 3.5 });
+  const ax = a.filter(l => !l.closed); ok('  đường trên trục dừng ở điểm B = 0, đối xứng hai bên', ax.length === 2 && ax.every(l => l.pts.every(p => Math.hypot(p[1], p[2]) < .05)), ax.length + ' đường');
+  ok('  cùng cực không có đường nối qua khe, trái cực thì có', !cross(a) && cross(b), a.filter(l => l.closed).length + '/' + a.length + ' và ' + b.filter(l => l.closed).length + '/' + b.length + ' khép kín, ' + (Date.now() - t) + ' ms');
+}
+
 // Kim nam châm: B dùng cho kim phải trùng tiếp tuyến của đường sức đã vẽ
 for (const c of [{ type: 'wire' }, { type: 'loop', R: 1.7 }, { type: 'coil', R: 1.1, H: 5.4, N: 10 }]) for (const p of [1, -1]) {
   let m = 1; for (const l of P.traceCurrent(c, { spokes: 4, I: p, far: 11, fr: [.6, .8], levels: [0], radii: [1, 2] })) for (let i = 1; i < l.pts.length - 1; i++) { const a = l.pts[i - 1], q = l.pts[i], e = l.pts[i + 1], t = e.map((v, k) => v - a[k]), b = P.currentB(c, p, ...q); m = Math.min(m, (t[0] * b[0] + t[1] * b[1] + t[2] * b[2]) / Math.hypot(...t) / Math.hypot(...b)); }

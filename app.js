@@ -1,7 +1,7 @@
 (function () {
   const $ = id => document.getElementById(id), V3 = THREE.Vector3, K = ARKit, C = K.cam, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), vi = (x, d = 3) => x.toLocaleString('vi-VN', { maximumSignificantDigits: d });
-  const KINDS = { bar: 'Nam châm thẳng', U: 'Nam châm chữ\u00a0U', wire: 'Dây dẫn thẳng', loop: 'Vòng dây tròn', coil: 'Ống dây' }, isMag = k => k === 'bar' || k === 'U';
-  const S = { src: 'bar', mode: '3d', dim: 3, lines: true, fil: false, dens: 3, see: true, I: 5, N: 10, p: 1, tilt: 0, task: 'follow', tab: 'set', comp: true, compY: 0 };
+  const KINDS = { bar: 'Nam châm thẳng', U: 'Nam châm chữ\u00a0U', pair: 'Hai nam châm', wire: 'Dây dẫn thẳng', loop: 'Vòng dây tròn', coil: 'Ống dây' }, isMag = k => ['bar', 'U', 'pair'].includes(k);
+  const S = { src: 'bar', mode: '3d', dim: 3, lines: true, fil: false, dens: 3, see: true, I: 5, N: 10, p: 1, tilt: 0, task: 'follow', tab: 'set', comp: true, compY: 0, same: true, gap: 1.52 };
 
   /* ---------- Khung vẽ ---------- */
   const view = $('view'), R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .05, 200), light = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -18,7 +18,8 @@
   function place(e, v) { v.project(cam); const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; e.style.display = on ? '' : 'none'; e.style.transform = `translate(${(v.x + 1) / 2 * W}px,${(1 - v.y) / 2 * H}px) translate(-50%,-50%)`; }
 
   /* ---------- Mô hình 3D (xem thường, thẻ AR, mặt bàn) ---------- */
-  const sourceMag = () => S.src === 'bar' ? { type: 'bar', x: 0, z: 0, a: 0, L: 6, W: 1.3, T: .9, p: S.p } : { type: 'U', x: -1.4, z: 0, a: 0, L: 3.2, W: 1.1, T: 1.1, R: 1.5, p: S.p };
+  // Hai nam châm: cực của thanh trái hướng vào giữa là N khi p = 1; cùng cực thì thanh phải quay ngược lại
+  const sourceMags = () => S.src === 'pair' ? [-1, 1].map(s => ({ type: 'bar', x: s * (S.gap / 2 + 1.9), z: 0, a: 0, L: 3.8, W: 1.1, T: .8, p: s > 0 && S.same ? -S.p : S.p })) : [S.src === 'bar' ? { type: 'bar', x: 0, z: 0, a: 0, L: 6, W: 1.3, T: .9, p: S.p } : { type: 'U', x: -1.4, z: 0, a: 0, L: 3.2, W: 1.1, T: 1.1, R: 1.5, p: S.p }];
   const sourceCur = () => S.src === 'wire' ? { type: 'wire', H: 9 } : S.src === 'loop' ? { type: 'loop', R: 1.7 } : { type: 'coil', R: 1.1, H: 5.4, N: S.N };
   const nLines = () => 2 + Math.round(S.I / 2.5), series = (a, b, n) => Array.from({ length: n }, (_, i) => n === 1 ? a : a + (b - a) * i / (n - 1));
   const curOpt = () => { const n = nLines(); return { planar: S.dim === 2, spokes: 8, I: S.p, far: 11, levels: [-2.6, 0, 2.6], radii: series(0, 1, n).map(t => .75 * Math.pow(5.6, t)), fr: S.src === 'loop' ? series(.42, .88, n) : series(.5, .9, n) }; };
@@ -26,9 +27,9 @@
   function build() {
     dirty = false; clear(model); dropTags(); runs = []; filK = null; const g = new THREE.Group(); model.add(g);
     if (isMag(S.src)) {
-      const m = sourceMag(); g.add(Draw.magnet(m, S.see ? .72 : 1));
-      if (S.lines) g.add(Draw.fieldLines(Phys.traceMagnets([m], { planar: S.dim === 2, rings: S.dens + (S.dim === 2 ? 2 : 0), spokes: 8, far: 5 }), { gap: 3.4 }));
-      if (S.fil) { const y = m.T / 2 + .05, o = [0, 0, 0]; addFil(g, { at: (u, v) => { Phys.magnetB([m], u, y, v, o); return [o[0], o[2]]; }, pos: (u, v) => [u, y, v], U: 6.6, V: 4.6, unit: .42, ref: .06, plate: .72 }); }
+      const ms = sourceMags(), m = ms[0], pair = ms.length > 1; ms.forEach(q => g.add(Draw.magnet(q, S.see ? .72 : 1))); if (pair) tag(S.same ? 'Đẩy nhau' : 'Hút nhau', '', g, [0, 3.4, 0]);
+      if (S.lines) g.add(Draw.fieldLines(Phys.traceMagnets(ms, { planar: S.dim === 2, rings: S.dens + (S.dim === 2 ? 2 : 0), spokes: 8, far: pair ? 3.5 : 5 }), { gap: 3.4 }));
+      if (S.fil) { const y = m.T / 2 + .05, o = [0, 0, 0]; addFil(g, { at: (u, v) => { Phys.magnetB(ms, u, y, v, o); return [o[0], o[2]]; }, pos: (u, v) => [u, y, v], U: pair ? 5.4 + S.gap / 2 : 6.6, V: 4.6, unit: .42, ref: .06, plate: .72 }); }
     } else {
       const c = sourceCur(), w = S.src === 'wire', b = [0, 0], cd = Draw.conductor(c, S.p); g.add(cd); runs.push(cd.userData.run); if (!w) g.rotation.z = -Math.PI / 2;
       if (S.lines) g.add(Draw.fieldLines(Phys.traceCurrent(c, curOpt()), { gap: w ? 4 : 3.2 }));
@@ -38,7 +39,7 @@
       if (w) { tag('I', 'I', ax, [.6, 3.9, 0]); if (S.lines) tag('B', 'B', g, [3.2, 0, 3.2]); }
       else { const a = Draw.axisArrow(2, .07, Draw.LINE); a.position.y = h + .5; ax.add(a); tag('B', 'B', ax, [0, h + 3.5, 0]); tag('I', 'I', g, [0, h, c.R + (c.H ? 1.4 : .6)]); }
     }
-    model.userData.lift = { bar: .45, U: .55, wire: 2.7, loop: 2, coil: 1.3 }[S.src];
+    model.userData.lift = { bar: .45, U: .55, pair: .4, wire: 2.7, loop: 2, coil: 1.3 }[S.src];
   }
   function numbers() {
     if (isMag(S.src)) return; const u = x => x >= 1e-3 ? vi(x * 1e3) + ' mT' : vi(x * 1e6) + ' µT', row = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
@@ -134,13 +135,13 @@
   /* ---------- Kim nam châm ----------
      Vị trí tính trong hệ của mô hình (hoặc mặt bàn thật). Kim quay như con lắc có cản tới khi trùng với chiều B. */
   const comp = Draw.compass(), cp = { x: 0, y: 0, z: 0, r: 1, d: new V3(0, 0, 1), w: new V3(), t: 0, m: null, lx: 0, lz: 0, grab: null, M: new THREE.Matrix4() }, bv = new V3(), tq = new V3(); comp.matrixAutoUpdate = false; comp.visible = false; scene.add(comp);
-  const compHome = () => { [cp.x, cp.z] = S.src === 'U' ? [3.4, 0] : [1.2, 2.7]; S.compY = 0; }; compHome();
+  const compHome = () => { [cp.x, cp.z] = S.src === 'U' ? [3.4, 0] : S.src === 'pair' ? [0, 2.4] : [1.2, 2.7]; S.compY = 0; }; compHome();
   function compField(x, y, z) {
-    if (S.mode === 'magnet') return Phys.magnetB(shown(), x, y, z, [0, 0, 0]); if (isMag(S.src)) return Phys.magnetB([sourceMag()], x, y, z, [0, 0, 0]);
+    if (S.mode === 'magnet') return Phys.magnetB(shown(), x, y, z, [0, 0, 0]); if (isMag(S.src)) return Phys.magnetB(sourceMags(), x, y, z, [0, 0, 0]);
     if (S.src === 'wire') return Phys.currentB(sourceCur(), S.p, x, y, z); const b = Phys.currentB(sourceCur(), S.p, -y, x, z); return [b[1], -b[0], b[2]]; // trục ống nằm dọc x
   }
   // Kim không chui vào thân nam châm hay dây dẫn thẳng
-  const blocked = (x, y, z) => { const g = cp.r * .5; return S.mode === 'magnet' ? Phys.isInside(shown(), x, y, z, g) : isMag(S.src) ? Phys.isInside([sourceMag()], x, y, z, g) : S.src === 'wire' && Math.hypot(x, z) < g; };
+  const blocked = (x, y, z) => { const g = cp.r * .5; return S.mode === 'magnet' ? Phys.isInside(shown(), x, y, z, g) : isMag(S.src) ? Phys.isInside(sourceMags(), x, y, z, g) : S.src === 'wire' && Math.hypot(x, z) < g; };
   function compMove(x, z) {
     if (S.mode !== 'magnet') { x = clamp(x, -9, 9); z = clamp(z, -9, 9); }
     if (blocked(x, cp.y, z)) { let hit = null; for (let q = cp.r * .1; q < cp.r * 14 && !hit; q += cp.r * .1) for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, X = x + q * Math.cos(a), Z = z + q * Math.sin(a); if (!blocked(X, cp.y, Z)) { hit = [X, Z]; break; } } if (hit) [x, z] = hit; }
@@ -153,7 +154,7 @@
       cp.r = list.reduce((s, m) => s + Phys.size(m), 0) / list.length * .13; cp.y = 0; cp.M.copy(tabM);
       if (!list.includes(cp.m)) { compMove(...(cp.m ? [cp.x, cp.z] : [0, 0])); }
       else if (!cp.grab) { const k = Phys.size(cp.m), p = Phys.toWorld(cp.m, cp.lx * k, cp.lz * k); if (blocked(p[0], 0, p[1])) compMove(...p); else [cp.x, cp.z] = p; }
-    } else { cp.r = 1; const y = S.compY + (S.fil ? (isMag(S.src) ? sourceMag().T / 2 + .25 : .2) : 0); if (y !== cp.y) { cp.y = y; } if (blocked(cp.x, cp.y, cp.z)) compMove(cp.x, cp.z); holder.updateMatrixWorld(true); cp.M.copy(model.matrixWorld); }
+    } else { cp.r = 1; const y = S.compY + (S.fil ? (isMag(S.src) ? sourceMags()[0].T / 2 + .25 : .2) : 0); if (y !== cp.y) { cp.y = y; } if (blocked(cp.x, cp.y, cp.z)) compMove(cp.x, cp.z); holder.updateMatrixWorld(true); cp.M.copy(model.matrixWorld); }
     bv.fromArray(compField(cp.x, cp.y, cp.z)); const on = bv.length() > 1e-9; bv.normalize();
     for (let i = 0; i < 4; i++) { const h = dt / 4; tq.crossVectors(cp.d, bv); if (on && cp.d.dot(bv) < -.999 && cp.w.length() < .2) tq.set(0, .3, 0); if (!on) tq.set(0, 0, 0); cp.w.addScaledVector(tq, 90 * h).multiplyScalar(Math.exp(-7 * h)); const a = cp.w.length() * h; if (a > 1e-7) cp.d.applyAxisAngle(tq.copy(cp.w).normalize(), a).normalize(); }
     comp.userData.needle.quaternion.setFromUnitVectors(p3.set(1, 0, 0), cp.d); comp.matrix.makeScale(cp.r, cp.r, cp.r).setPosition(cp.x, cp.y, cp.z).premultiply(cp.M); comp.matrixWorldNeedsUpdate = true;
@@ -253,11 +254,12 @@
   const LEARN = {
     bar: ['Từ phổ của nam châm thẳng', 'Mạt sắt bị từ hoá, mỗi mẩu thành một nam châm nhỏ và xếp dọc theo cảm ứng từ B. Hình ảnh đó là từ phổ.', ['Bên ngoài, đường sức đi ra từ cực N, đi vào cực S.', 'Bên trong thân (nét đứt), đường sức đi từ S sang N, nên mỗi đường là một vòng khép kín.', 'Gần hai cực đường sức dày: từ trường mạnh. Ra xa đường sức thưa: từ trường yếu.', 'Hai đường sức không bao giờ cắt nhau.', 'Đặt kim nam châm nhỏ tại một điểm: kim nằm dọc theo đường sức, cực N của kim chỉ chiều đường sức.']],
     U: ['Từ phổ của nam châm chữ U', 'Hai cực ở gần nhau nên từ trường tập trung giữa hai nhánh.', ['Giữa hai cực, đường sức hướng từ N sang S.', 'Trong thân (nét đứt), đường sức vòng theo chữ U từ S về N rồi khép kín.', 'Ở khoảng giữa hai cực, đường sức gần như song song: từ trường gần đều.']],
+    pair: ['Hai nam châm thẳng đặt gần nhau', 'Tại mỗi điểm, cảm ứng từ là tổng vectơ các cảm ứng từ do từng nam châm gây ra.', ['Trái cực (N và S đối diện): đường sức nối từ cực N của thanh này sang cực S của thanh kia. Hai nam châm hút nhau.', 'Cùng cực (N và N, hoặc S và S đối diện): đường sức từ hai phía không nối sang nhau mà dạt ra hai bên. Hai nam châm đẩy nhau.', 'Khi cùng cực, chính giữa hai cực có một điểm B = 0. Kim nam châm đặt đúng điểm đó không có chiều xác định.', 'Kéo thanh Khoảng cách: hai cực càng gần, từ trường trong khe (trái cực) càng mạnh.']],
     wire: ['Dòng điện trong dây dẫn thẳng', 'Đường sức là các đường tròn nằm trong mặt phẳng vuông góc với dây, có tâm trên dây.', ['Quy tắc nắm tay phải: ngón cái chỉ theo chiều dòng điện, bốn ngón khum lại chỉ chiều đường sức từ.', 'Càng xa dây, từ trường càng yếu.'], 'B = 2·10⁻⁷ · I / r'],
     loop: ['Dòng điện trong vòng dây tròn', 'Đường sức qua tâm vòng dây là đường thẳng trùng với trục. Các đường khác uốn quanh dây và khép kín.', ['Quy tắc nắm tay phải: khum bốn ngón theo chiều dòng điện trong vòng, ngón cái choãi ra chỉ chiều B trong lòng vòng dây.', 'Vòng dây có một mặt N (đường sức đi ra) và một mặt S (đường sức đi vào).'], 'B (tâm) = 2π·10⁻⁷ · I / R'],
     coil: ['Dòng điện trong ống dây', 'Bên ngoài, từ phổ của ống dây giống nam châm thẳng. Bên trong, đường sức gần như song song và cách đều.', ['Quy tắc nắm tay phải: khum bốn ngón theo chiều dòng điện qua các vòng dây, ngón cái choãi ra chỉ chiều B trong lòng ống.', 'Đầu ống có đường sức đi ra là cực N, đầu kia là cực S.', 'Tăng số vòng dây trên mỗi mét thì từ trường trong ống mạnh lên.'], 'B = 4π·10⁻⁷ · n · I, với n = N / ℓ']
   };
-  const QUIZ = [['Trong thân nam châm thẳng, đường sức từ có chiều', ['từ cực S sang cực N', 'từ cực N sang cực S', 'không có đường sức'], 0], ['Dòng điện thẳng đứng hướng lên. Nhìn từ trên xuống, đường sức quay', ['cùng chiều kim đồng hồ', 'ngược chiều kim đồng hồ', 'hướng thẳng ra xa dây'], 1], ['Với ống dây, ngón cái của bàn tay phải chỉ', ['chiều dòng điện', 'chiều cảm ứng từ trong lòng ống', 'chiều quấn dây'], 1]];
+  const QUIZ = [['Trong thân nam châm thẳng, đường sức từ có chiều', ['từ cực S sang cực N', 'từ cực N sang cực S', 'không có đường sức'], 0], ['Giữa hai cực N của hai nam châm giống nhau đặt đối diện, tại điểm chính giữa', ['từ trường mạnh nhất', 'cảm ứng từ bằng 0', 'đường sức nối thẳng hai cực'], 1], ['Dòng điện thẳng đứng hướng lên. Nhìn từ trên xuống, đường sức quay', ['cùng chiều kim đồng hồ', 'ngược chiều kim đồng hồ', 'hướng thẳng ra xa dây'], 1], ['Với ống dây, ngón cái của bàn tay phải chỉ', ['chiều dòng điện', 'chiều cảm ứng từ trong lòng ống', 'chiều quấn dây'], 1]];
   function learn() {
     const [t, p, li, f] = LEARN[S.src]; $('learn').innerHTML = `<h2>${t}</h2><p>${p}</p><ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>${f ? `<span class="f">${f}</span><p class="note">B tính bằng tesla (T), I bằng ampe (A), độ dài bằng mét (m).</p>` : ''}<h2>Câu hỏi nhanh</h2>`;
     for (const [q, a, k] of QUIZ) { const s = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = q; s.append(l, ...a.map((x, i) => { const b = btn(x, () => { s.querySelectorAll('button').forEach(z => { z.className = ''; z.removeAttribute('aria-label'); }); b.className = i === k ? 'ok' : 'no'; b.setAttribute('aria-label', x + (i === k ? ', đúng' : ', chưa đúng')); }); return b; })); $('learn').append(s); }
@@ -270,11 +272,11 @@
     $('realBox').hidden = m !== 'magnet'; $('handBox').hidden = m !== 'hand'; $('camBox').hidden = m !== 'magnet' && m !== 'hand'; $('sample').hidden = m !== 'magnet'; $('tiltBox').hidden = $('tiltNote').hidden = !!K.tilt.up;
     $('handTxt').textContent = (S.src === 'wire' ? 'Nắm bàn tay phải, ngón cái duỗi thẳng: ngón cái là chiều dòng điện, bốn ngón khum là chiều B.' : 'Khum bốn ngón tay phải theo chiều dòng điện, ngón cái duỗi ra là chiều B.') + ' Ở Thử thách, đặt tay sao cho khớp chiều dòng điện cho trước. Hình camera trước không lật gương, để tay phải vẫn là tay phải.';
     $('magBox').hidden = !mag; $('curBox').hidden = mag; $('seeBox').hidden = m === 'magnet'; $('nBox').hidden = S.src !== 'coil'; $('cFil').parentNode.hidden = m === 'hand'; $('tap').hidden = !S.fil || m === 'hand';
-    $('cLines').checked = S.lines; $('cFil').checked = S.fil; $('see').checked = S.see; $('cComp').checked = S.comp; $('compBox').hidden = m === 'hand'; $('compH').hidden = !S.comp || m === 'magnet'; $('compY').value = S.compY; $('compO').textContent = S.compY ? vi(S.compY) : 'ngang tâm'; $('dens').value = S.dens; $('densO').textContent = ['Rất ít', 'Ít', 'Vừa', 'Nhiều', 'Rất nhiều'][S.dens - 1]; $('I').value = S.I; $('IO').textContent = vi(S.I) + ' A'; $('N').value = S.N; $('NO').textContent = S.N + ' vòng'; $('tilt').value = S.tilt; $('tiltOut').textContent = S.tilt + '°';
+    $('cLines').checked = S.lines; $('cFil').checked = S.fil; $('see').checked = S.see; $('pairBox').hidden = S.src !== 'pair' || m === 'magnet'; $('gap').value = S.gap; $('gapO').textContent = Math.round(S.gap / .38) + ' cm'; $('pairT').textContent = (S.same ? (S.p > 0 ? 'Hai cực N' : 'Hai cực S') + ' đối diện: hai nam châm đẩy nhau. Đường sức từ hai phía dạt ra, ở chính giữa B = 0.' : 'Cực N đối diện cực S: hai nam châm hút nhau. Đường sức đi từ N sang S qua khe, gần như song song.'); document.querySelectorAll('#pairS button').forEach(x => x.setAttribute('aria-pressed', (x.dataset.s === '1') === S.same)); $('cComp').checked = S.comp; $('compBox').hidden = m === 'hand'; $('compH').hidden = !S.comp || m === 'magnet'; $('compY').value = S.compY; $('compO').textContent = S.compY ? vi(S.compY) : 'ngang tâm'; $('dens').value = S.dens; $('densO').textContent = ['Rất ít', 'Ít', 'Vừa', 'Nhiều', 'Rất nhiều'][S.dens - 1]; $('I').value = S.I; $('IO').textContent = vi(S.I) + ' A'; $('N').value = S.N; $('NO').textContent = S.N + ' vòng'; $('tilt').value = S.tilt; $('tiltOut').textContent = S.tilt + '°';
     document.querySelectorAll('#dim button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.d === S.dim)); numbers(); bar();
   }
   document.querySelectorAll('#tabs [data-t]').forEach(x => x.onclick = () => { S.tab = x.dataset.t; ui(); }); document.querySelectorAll('#dim button').forEach(x => x.onclick = () => set('dim', +x.dataset.d));
-  $('sheetX').onclick = closeSheet; $('cLines').onchange = e => set('lines', e.target.checked); $('cFil').onchange = e => set('fil', e.target.checked); $('see').onchange = e => set('see', e.target.checked); $('cComp').onchange = e => set('comp', e.target.checked); $('compY').oninput = e => { S.compY = +e.target.value; ui(); }; $('tap').onclick = () => { dirty = moved = true; };
+  $('sheetX').onclick = closeSheet; $('cLines').onchange = e => set('lines', e.target.checked); $('cFil').onchange = e => set('fil', e.target.checked); $('see').onchange = e => set('see', e.target.checked); document.querySelectorAll('#pairS button').forEach(x => x.onclick = () => set('same', x.dataset.s === '1')); $('gap').oninput = e => set('gap', +e.target.value); $('cComp').onchange = e => set('comp', e.target.checked); $('compY').oninput = e => { S.compY = +e.target.value; ui(); }; $('tap').onclick = () => { dirty = moved = true; };
   for (const k of ['dens', 'I', 'N', 'tilt']) $(k).oninput = e => { set(k, +e.target.value); if (k === 'tilt' && C.still) { C.up = null; setTable(); if (mags.length && !mags.some(m => m.hand)) redetect(); } };
   $('addBar').onclick = () => addMag('bar'); $('addU').onclick = () => addMag('U'); $('flip').onclick = () => enter(S.mode, C.facing === 'user' ? 'environment' : 'user'); $('photo').onclick = () => $('file').click(); $('sample').onclick = () => { closeSheet(); S.tilt = 0; useImage(sampleMagnets()); ui(); };
   $('file').onchange = e => { const f = e.target.files[0]; if (!f) return; const i = new Image(); i.onload = () => { useImage(i); URL.revokeObjectURL(i.src); closeSheet(); }; i.onerror = () => hint('Không đọc được ảnh này. Hãy chọn ảnh JPG hoặc PNG.', 'no'); i.src = URL.createObjectURL(f); e.target.value = ''; };

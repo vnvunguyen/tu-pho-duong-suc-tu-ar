@@ -37,7 +37,7 @@ nav button{background:none;color:#fff;white-space:nowrap}nav button:hover{backgr
 #tabs{position:sticky;top:0;z-index:1;background:#fff;display:flex;gap:2px;margin:0 -20px 14px;padding:0 12px;border-bottom:1px solid var(--line)}
 #tabs button{flex:1 1 auto;background:none;color:var(--mute);border-radius:0;border-bottom:3px solid transparent;padding:10px 4px}
 #tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--red);font-weight:600}#tabs #sheetX{flex:none;width:44px;display:none}
-h2{font-size:21px;line-height:1.25;margin:0 0 8px;text-wrap:balance}#learn h2:not(:first-child),#camBox:not([hidden])+h2{margin-top:24px}
+h2{font-size:21px;line-height:1.25;margin:0 0 8px;text-wrap:balance}#learn h2:not(:first-child),#camBox:not([hidden])~#setT,#pairBox:not([hidden])~#setT{margin-top:24px}
 p{margin:0 0 12px}.note{font-size:14px;color:var(--mute)}a{color:#1a4fa8}
 ul,ol{margin:0 0 14px;padding-left:22px}li{margin-bottom:6px}
 .seg{display:flex;gap:4px;margin-bottom:6px}.seg button{flex:1}
@@ -51,7 +51,7 @@ dialog{border:0;border-radius:12px;max-width:430px;width:calc(100% - 32px);paddi
 .xr,.xr #view{background:none}.xr #gl{opacity:0}
 @media(max-width:860px){
  #app{grid-template:auto minmax(0,60fr) minmax(0,40fr)/minmax(0,1fr)}
- header{padding:6px 6px 0}h1{font-size:17px;padding:2px 8px 0}nav{width:100%;gap:0}nav button{flex:1 1 auto;padding:4px;font-size:14px;line-height:1.2;white-space:normal;border-radius:8px 8px 0 0}
+ header{padding:6px 6px 0}h1{font-size:17px;padding:2px 8px 0}nav{width:100%;display:grid;grid-template-columns:repeat(3,auto);gap:2px;padding-bottom:6px}nav button{min-height:36px;padding:4px;font-size:14px;line-height:1.2}
  #panel{border-left:0}#bar{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));gap:6px}#bar button{flex:1 1 auto;padding:4px 10px;font-size:14px}.tool{flex:1 1 100%}.tool input{flex:1}
  #hint{font-size:15px}#chips i{display:none}#chips div{padding-left:10px}#chips button{padding:4px 6px}
 }

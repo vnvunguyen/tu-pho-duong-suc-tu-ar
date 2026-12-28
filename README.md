@@ -6,11 +6,12 @@ Thí nghiệm thực tế ảo tăng cường về từ trường, chạy ngay t
 
 **In thẻ AR và nam châm giấy:** https://vnvunguyen.github.io/tu-pho-duong-suc-tu-ar/the-ar.html
 
-## Năm nguồn từ trường
+## Sáu nguồn từ trường
 
 | Nguồn | Xem được gì |
 |---|---|
 | Nam châm thẳng, nam châm chữ U | Đường sức ra N vào S ở ngoài, nét đứt từ S về N trong thân; từ phổ mạt sắt; đảo cực |
+| Hai nam châm thẳng đặt gần nhau | Chọn cùng cực (đẩy nhau) hoặc trái cực (hút nhau), chỉnh khoảng cách; *Đảo cực* đổi N–N thành S–S |
 | Dây dẫn thẳng | Đường sức tròn đồng tâm, đảo chiều I, giá trị B theo khoảng cách |
 | Vòng dây tròn, ống dây | Đường sức uốn quanh dây, chiều B trong lòng, đổi I và số vòng dây |
 
@@ -18,7 +19,7 @@ Nút *Từ phổ* rắc mạt sắt lên tấm nhựa rồi gõ nhẹ để mạ
 
 ## Kim nam châm
 
-Bật *Kim nam châm* rồi kéo kim tới bất kì chỗ nào trong từ trường. Kim dao động rồi nằm yên dọc theo đường sức, đầu đỏ (cực N) chỉ chiều đường sức tại đó. Dùng được với cả năm nguồn, khi xem AR và với nam châm thật trên camera (từ trường của mọi nam châm cộng lại). Ở mô hình 3D, thanh *Độ cao của kim* đưa kim lên trên hoặc xuống dưới nguồn.
+Bật *Kim nam châm* rồi kéo kim tới bất kì chỗ nào trong từ trường. Kim dao động rồi nằm yên dọc theo đường sức, đầu đỏ (cực N) chỉ chiều đường sức tại đó. Dùng được với cả sáu nguồn, khi xem AR và với nam châm thật trên camera (từ trường của mọi nam châm cộng lại). Ở mô hình 3D, thanh *Độ cao của kim* đưa kim lên trên hoặc xuống dưới nguồn.
 
 Gợi ý: tắt *Đường sức*, cho học sinh dời kim để đoán chiều đường sức, rồi bật lại để đối chiếu.
 
