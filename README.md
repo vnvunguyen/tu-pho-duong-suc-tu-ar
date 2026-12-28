@@ -16,6 +16,12 @@ Thí nghiệm thực tế ảo tăng cường về từ trường, chạy ngay t
 
 Nút *Từ phổ* rắc mạt sắt lên tấm nhựa rồi gõ nhẹ để mạt sắt xếp theo đường sức. Đường sức xem được trong không gian 3D hoặc trong một mặt phẳng.
 
+## Kim nam châm
+
+Bật *Kim nam châm* rồi kéo kim tới bất kì chỗ nào trong từ trường. Kim dao động rồi nằm yên dọc theo đường sức, đầu đỏ (cực N) chỉ chiều đường sức tại đó. Dùng được với cả năm nguồn, khi xem AR và với nam châm thật trên camera (từ trường của mọi nam châm cộng lại). Ở mô hình 3D, thanh *Độ cao của kim* đưa kim lên trên hoặc xuống dưới nguồn.
+
+Gợi ý: tắt *Đường sức*, cho học sinh dời kim để đoán chiều đường sức, rồi bật lại để đối chiếu.
+
 ## Nam châm thật
 
 Bấm **Dùng nam châm thật**, hướng camera vào nam châm đặt trên bàn. Máy nhận nam châm thẳng và chữ U sơn hai màu (N đỏ, S xanh), vẽ đường sức ngay lên hình nam châm thật. Nhận được tối đa 8 nam châm cùng lúc; từ trường của chúng được cộng lại nên thấy được hút, đẩy và chỗ từ trường triệt tiêu.

@@ -48,7 +48,7 @@ dl{margin:10px 0;border-top:1px solid var(--line)}dl div{display:flex;justify-co
 fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:0}legend{float:left;width:100%;font-weight:600;margin-bottom:8px;padding:0}fieldset button{display:block;width:100%;text-align:left;margin-bottom:6px;clear:both}
 fieldset button.ok{background:#15703f;color:#fff}fieldset button.no{background:#a3211a;color:#fff}
 dialog{border:0;border-radius:12px;max-width:430px;width:calc(100% - 32px);padding:20px;color:var(--ink)}dialog::backdrop{background:#0d1726b0}dialog p{margin:6px 0 14px;font-size:15px}#err:empty{display:none}#err{color:#a3211a;font-weight:600}
-.xr,.xr #view{background:none}.xr #gl{visibility:hidden}
+.xr,.xr #view{background:none}.xr #gl{opacity:0}
 @media(max-width:860px){
  #app{grid-template:auto minmax(0,60fr) minmax(0,40fr)/minmax(0,1fr)}
  header{padding:6px 6px 0}h1{font-size:17px;padding:2px 8px 0}nav{width:100%;gap:0}nav button{flex:1 1 auto;padding:4px;font-size:14px;line-height:1.2;white-space:normal;border-radius:8px 8px 0 0}

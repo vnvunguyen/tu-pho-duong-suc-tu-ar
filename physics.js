@@ -108,6 +108,11 @@
   }
   const turns = c => c.type === 'loop' ? [0] : Array.from({ length: c.N }, (_, i) => -c.H / 2 + (i + .5) * c.H / c.N);
   function coilB(c, r, y, o) { o[0] = o[1] = 0; const s = Math.sign(r) || 1; for (const t of turns(c)) ringB(c.R, Math.abs(r), y - t, o); o[0] *= s; return o; }
+  // B của dòng điện tại điểm (x, y, z), trục nguồn là +y, dấu theo p
+  function currentB(c, p, x, y, z) {
+    const q = Math.hypot(x, z); if (c.type === 'wire') { const k = p / (q * q + 1e-9); return [k * z, 0, -k * x]; }
+    const b = coilB(c, q, y, [0, 0]); return [q ? p * b[0] * x / q : 0, p * b[1], q ? p * b[0] * z / q : 0];
+  }
   // Nửa đường sức từ mặt giữa ra ngoài; nửa kia là ảnh đối xứng nên đường khép kín chính xác
   function traceCoil(c, fr, far) {
     const b = [0, 0], d = (r, y) => { coilB(c, r, y, b); const n = hyp(b[0], b[1]); return [b[0] / n, b[1] / n]; }, ys = turns(c), pts = [[fr * c.R, 0]];
@@ -140,6 +145,6 @@
   // Độ lớn B tính bằng tesla, đơn vị SI
   const teslaWire = (I, r) => 2e-7 * I / r, teslaLoop = (I, R) => 2e-7 * Math.PI * I / R, teslaCoil = (I, n) => 4e-7 * Math.PI * n * I;
 
-  const api = { magnetB, traceMagnets, isInside, inBody, toLocal, toWorld, size, coilB, traceCoil, traceCurrent, teslaWire, teslaLoop, teslaCoil };
+  const api = { magnetB, traceMagnets, isInside, inBody, toLocal, toWorld, size, coilB, currentB, traceCoil, traceCurrent, teslaWire, teslaLoop, teslaCoil };
   if (typeof module !== 'undefined') module.exports = api; else root.Phys = api;
 })(this);

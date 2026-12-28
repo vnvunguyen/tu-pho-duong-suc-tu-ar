@@ -126,6 +126,18 @@
     g.add(new THREE.Mesh(new THREE.TubeGeometry(K, 60, r, 10), m)); const h = new THREE.Mesh(new THREE.ConeGeometry(r * 2.6, r * 6, 18), m), e = t0 + T; h.position.copy(K.getPoint(1)); h.quaternion.setFromUnitVectors(UP, new V3(Math.cos(e), 0, -Math.sin(e))); g.add(h); g.children.forEach(x => x.renderOrder = 6); return g;
   }
 
+  // Kim nam châm: bán kính 1, kim nằm dọc +x (cực N đỏ), xoay tự do quanh tâm
+  function compass() {
+    const g = new THREE.Group(), n = new THREE.Group(), B = (geo, color, o = 1, k = 8) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide })); m.renderOrder = k; m.frustumCulled = false; return m; };
+    g.add(B(new THREE.CircleGeometry(.95, 48).rotateX(-Math.PI / 2).translate(0, -.12, 0), 0xffffff, .8, 7), B(new THREE.RingGeometry(.95, 1.08, 48).rotateX(-Math.PI / 2).translate(0, -.12, 0), 0x15233a), n);
+    for (const s of [1, -1]) {                                 // nửa kim: hai mặt sáng tối để thấy khối
+      const tip = [s * .92, 0, 0], L = [0, 0, .28], Rr = [0, 0, -.28], U = [0, .12, 0], D = [0, -.12, 0], f = (a, b) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([...tip, ...a, ...b], 3)); return q; };
+      const c = s > 0 ? [0xe32b33, 0xa3161d] : [0x2f74ea, 0x17489f];
+      const lo = [f(L, D), f(Rr, D)], hi = [f(L, U), f(Rr, U)]; lo.forEach((q, i) => n.add(B(q, c[i], 1, 9))); hi.forEach((q, i) => n.add(B(q, c[i], 1, 10)));
+    }
+    n.add(B(new THREE.SphereGeometry(.09, 14, 10), 0xf4d58a, 1, 11)); g.userData.needle = n; return g;
+  }
+
   // Bàn tay "vô hình" chỉ ghi độ sâu: phần dây nằm trong nắm tay bị ảnh thật che đúng như ngoài đời
   const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17], [0, 9], [0, 13]];
   function handMask() {
@@ -134,5 +146,5 @@
     return g;
   }
   function free(o) { if (!o) return; if (o.parent) o.parent.remove(o); o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); }
-  window.Draw = { fieldLines, filings, magnet, conductor, axisArrow, curlArrow, handMask, free, time, aspect, flow, LINE, CUR };
+  window.Draw = { fieldLines, filings, magnet, conductor, axisArrow, curlArrow, handMask, compass, free, time, aspect, flow, LINE, CUR };
 })();

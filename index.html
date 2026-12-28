@@ -15,7 +15,7 @@
   <header><h1>Từ phổ và đường sức từ</h1><nav id="kinds" aria-label="Chọn nguồn từ trường"></nav></header>
   <main id="view">
     <canvas id="cam" width="2" height="2" aria-hidden="true"></canvas>
-    <canvas id="gl" aria-label="Hình 3D đường sức từ. Kéo để xoay, chụm hai ngón hoặc lăn chuột để phóng to."></canvas>
+    <canvas id="gl" tabindex="0" aria-label="Hình 3D đường sức từ. Kéo kim nam châm hoặc dùng phím mũi tên để dời kim. Kéo chỗ trống để xoay, chụm hai ngón hoặc lăn chuột để phóng to."></canvas>
     <div id="labels"></div>
     <div id="top"><p id="hint" role="status" hidden></p><div id="chips"></div></div>
     <div id="bar"></div>
@@ -43,6 +43,11 @@
       <label class="chk"><input type="checkbox" id="cLines">Đường sức từ</label>
       <label class="chk"><input type="checkbox" id="cFil">Từ phổ (mạt sắt)</label>
       <button id="tap">Rắc lại mạt sắt rồi gõ nhẹ</button>
+      <div id="compBox">
+        <label class="chk"><input type="checkbox" id="cComp">Kim nam châm</label>
+        <p class="note">Kéo kim tới chỗ cần dò. Đầu đỏ (cực N) chỉ chiều đường sức từ tại đó.</p>
+        <div class="ctl" id="compH"><label for="compY">Độ cao của kim</label><output id="compO"></output><input id="compY" type="range" min="-4" max="4" step="0.2"></div>
+      </div>
       <div id="magBox">
         <div class="ctl"><label for="dens">Số đường sức</label><output id="densO"></output><input id="dens" type="range" min="1" max="5" step="1"></div>
         <label class="chk" id="seeBox"><input type="checkbox" id="see">Nhìn xuyên thân nam châm</label>

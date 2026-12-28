@@ -20,6 +20,12 @@ const s = P.coilB({ type: 'coil', R: .5, H: 40, N: 400 }, .2, 0, [0, 0]); ok('Tr
 const L = P.traceCurrent({ type: 'coil', R: 1, H: 4, N: 10 }, { spokes: 4, fr: [.5, .7, .9], far: 12, I: 1 }); ok('Ống dây: đường sức khép kín', L.filter(x => x.closed).length >= 8, L.filter(x => x.closed).length + '/' + L.length);
 const w = P.traceCurrent({ type: 'wire' }, { planar: true, radii: [1], I: 1 })[0].pts; ok('Dây thẳng: B quay thuận theo quy tắc nắm tay phải', w[0][2] * w[1][0] - w[0][0] * w[1][2] > 0);
 
+// Kim nam châm: B dùng cho kim phải trùng tiếp tuyến của đường sức đã vẽ
+for (const c of [{ type: 'wire' }, { type: 'loop', R: 1.7 }, { type: 'coil', R: 1.1, H: 5.4, N: 10 }]) for (const p of [1, -1]) {
+  let m = 1; for (const l of P.traceCurrent(c, { spokes: 4, I: p, far: 11, fr: [.6, .8], levels: [0], radii: [1, 2] })) for (let i = 1; i < l.pts.length - 1; i++) { const a = l.pts[i - 1], q = l.pts[i], e = l.pts[i + 1], t = e.map((v, k) => v - a[k]), b = P.currentB(c, p, ...q); m = Math.min(m, (t[0] * b[0] + t[1] * b[1] + t[2] * b[2]) / Math.hypot(...t) / Math.hypot(...b)); }
+  ok('Kim nam châm theo đường sức, ' + c.type + (p > 0 ? '' : ' đảo chiều'), m > .95, 'cos nhỏ nhất ' + m.toFixed(3));
+}
+
 // Nhận nam châm từ ảnh vẽ sẵn
 {
   const W = 360, H = 270, d = new Uint8ClampedArray(W * H * 4).fill(190);

@@ -1,7 +1,7 @@
 (function () {
   const $ = id => document.getElementById(id), V3 = THREE.Vector3, K = ARKit, C = K.cam, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), vi = (x, d = 3) => x.toLocaleString('vi-VN', { maximumSignificantDigits: d });
   const KINDS = { bar: 'Nam châm thẳng', U: 'Nam châm chữ\u00a0U', wire: 'Dây dẫn thẳng', loop: 'Vòng dây tròn', coil: 'Ống dây' }, isMag = k => k === 'bar' || k === 'U';
-  const S = { src: 'bar', mode: '3d', dim: 3, lines: true, fil: false, dens: 3, see: true, I: 5, N: 10, p: 1, tilt: 0, task: 'follow', tab: 'set' };
+  const S = { src: 'bar', mode: '3d', dim: 3, lines: true, fil: false, dens: 3, see: true, I: 5, N: 10, p: 1, tilt: 0, task: 'follow', tab: 'set', comp: true, compY: 0 };
 
   /* ---------- Khung vẽ ---------- */
   const view = $('view'), R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .05, 200), light = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -131,6 +131,39 @@
     if (S.mode === 'magnet') { resizeCam(); setTable(); redetect(); hint(mags.length ? `Nhận được ${mags.length} nam châm. Kéo các chấm nếu cần chỉnh cho khớp.` : 'Không thấy nam châm hai màu. Bấm Thêm nam châm rồi kéo chấm N, S vào hai cực.'); } else handTries = 6; bar();
   }
 
+  /* ---------- Kim nam châm ----------
+     Vị trí tính trong hệ của mô hình (hoặc mặt bàn thật). Kim quay như con lắc có cản tới khi trùng với chiều B. */
+  const comp = Draw.compass(), cp = { x: 0, y: 0, z: 0, r: 1, d: new V3(0, 0, 1), w: new V3(), t: 0, m: null, lx: 0, lz: 0, grab: null, M: new THREE.Matrix4() }, bv = new V3(), tq = new V3(); comp.matrixAutoUpdate = false; comp.visible = false; scene.add(comp);
+  const compHome = () => { [cp.x, cp.z] = S.src === 'U' ? [3.4, 0] : [1.2, 2.7]; S.compY = 0; }; compHome();
+  function compField(x, y, z) {
+    if (S.mode === 'magnet') return Phys.magnetB(shown(), x, y, z, [0, 0, 0]); if (isMag(S.src)) return Phys.magnetB([sourceMag()], x, y, z, [0, 0, 0]);
+    if (S.src === 'wire') return Phys.currentB(sourceCur(), S.p, x, y, z); const b = Phys.currentB(sourceCur(), S.p, -y, x, z); return [b[1], -b[0], b[2]]; // trục ống nằm dọc x
+  }
+  // Kim không chui vào thân nam châm hay dây dẫn thẳng
+  const blocked = (x, y, z) => { const g = cp.r * .5; return S.mode === 'magnet' ? Phys.isInside(shown(), x, y, z, g) : isMag(S.src) ? Phys.isInside([sourceMag()], x, y, z, g) : S.src === 'wire' && Math.hypot(x, z) < g; };
+  function compMove(x, z) {
+    if (S.mode !== 'magnet') { x = clamp(x, -9, 9); z = clamp(z, -9, 9); }
+    if (blocked(x, cp.y, z)) { let hit = null; for (let q = cp.r * .1; q < cp.r * 14 && !hit; q += cp.r * .1) for (let i = 0; i < 32; i++) { const a = i * Math.PI / 16, X = x + q * Math.cos(a), Z = z + q * Math.sin(a); if (!blocked(X, cp.y, Z)) { hit = [X, Z]; break; } } if (hit) [x, z] = hit; }
+    cp.x = x; cp.z = z;
+    if (S.mode === 'magnet') { cp.m = shown().reduce((b, m) => !b || Math.hypot(m.x - x, m.z - z) < Math.hypot(b.x - x, b.z - z) ? m : b, null); if (cp.m) { const k = Phys.size(cp.m); [cp.lx, cp.lz] = Phys.toLocal(cp.m, x, z).map(v => v / k); } }
+  }
+  function runCompass(now) {
+    const real = S.mode === 'magnet', list = real ? shown() : []; comp.visible = S.comp && (real ? list.length > 0 : in3D() && holder.visible); const dt = Math.min(.05, (now - cp.t) / 1000); cp.t = now; if (!comp.visible) return;
+    if (real) {                                                // giữ kim đứng yên so với nam châm gần nhất khi máy rung hoặc di chuyển
+      cp.r = list.reduce((s, m) => s + Phys.size(m), 0) / list.length * .13; cp.y = 0; cp.M.copy(tabM);
+      if (!list.includes(cp.m)) { compMove(...(cp.m ? [cp.x, cp.z] : [0, 0])); }
+      else if (!cp.grab) { const k = Phys.size(cp.m), p = Phys.toWorld(cp.m, cp.lx * k, cp.lz * k); if (blocked(p[0], 0, p[1])) compMove(...p); else [cp.x, cp.z] = p; }
+    } else { cp.r = 1; const y = S.compY + (S.fil ? (isMag(S.src) ? sourceMag().T / 2 + .25 : .2) : 0); if (y !== cp.y) { cp.y = y; } if (blocked(cp.x, cp.y, cp.z)) compMove(cp.x, cp.z); holder.updateMatrixWorld(true); cp.M.copy(model.matrixWorld); }
+    bv.fromArray(compField(cp.x, cp.y, cp.z)); const on = bv.length() > 1e-9; bv.normalize();
+    for (let i = 0; i < 4; i++) { const h = dt / 4; tq.crossVectors(cp.d, bv); if (on && cp.d.dot(bv) < -.999 && cp.w.length() < .2) tq.set(0, .3, 0); if (!on) tq.set(0, 0, 0); cp.w.addScaledVector(tq, 90 * h).multiplyScalar(Math.exp(-7 * h)); const a = cp.w.length() * h; if (a > 1e-7) cp.d.applyAxisAngle(tq.copy(cp.w).normalize(), a).normalize(); }
+    comp.userData.needle.quaternion.setFromUnitVectors(p3.set(1, 0, 0), cp.d); comp.matrix.makeScale(cp.r, cp.r, cp.r).setPosition(cp.x, cp.y, cp.z).premultiply(cp.M); comp.matrixWorldNeedsUpdate = true;
+  }
+  // Tâm kim trên màn hình [x, y, bán kính] và giao của tia ngắm với mặt phẳng ngang qua kim
+  const compAt = () => { const c = new V3(cp.x, cp.y, cp.z).applyMatrix4(cp.M), e = new V3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(cp.r * cp.M.getMaxScaleOnAxis()).add(c), s = v => { v.project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }, a = s(c), b = s(e); return [...a, Math.hypot(a[0] - b[0], a[1] - b[1])]; };
+  function compRay(px, py) {
+    const I = cp.M.clone().invert(), o = new V3().setFromMatrixPosition(cam.matrixWorld).applyMatrix4(I), d = new V3(px / W * 2 - 1, 1 - py / H * 2, .5).unproject(cam).applyMatrix4(I).sub(o), t = (cp.y - o.y) / d.y; return t > 0 && isFinite(t) ? [o.x + t * d.x, o.z + t * d.z] : null;
+  }
+
   /* ---------- Bàn tay thật ---------- */
   let hand = null, rightS = .5, okFor = 0, solved = false, goal = null, handTries = 0, rigKey = '', lost = 0; const GOALS = [[0, 1], [0, -1], [1, 0], [-1, 0], [.7, .7], [-.7, .7]];
   function newGoal() { let g; do g = GOALS[Math.random() * GOALS.length | 0]; while (goal && g === goal.g); goal = { g, v: new V3(g[0], g[1], 0).normalize() }; goal.show = goal.v.clone().setZ(.42).normalize(); solved = false; okFor = 0; rigKey = ''; }
@@ -175,7 +208,7 @@
     if (v !== visit) return; hint(''); if (fail && !C.still) { hint(fail + (mode === 'magnet' ? ' Có thể dùng ảnh chụp hoặc ảnh mẫu.' : ' Có thể dùng ảnh chụp bàn tay.'), 'no'); document.body.classList.add('open'); } ui();
   }
   function leave(soft) {
-    visit++; K.stopCam(); K.stopTilt(); C.up = null; mags = []; hand = null; goal = null; solved = false; rigKey = realKey = ''; picking = null; clear(table); clear(rig); mask.visible = false; dots.forEach(d => d.e.remove()); dots = []; $('chips').replaceChildren(); closeSheet(); hint('');
+    visit++; K.stopCam(); K.stopTilt(); C.up = null; mags = []; hand = null; goal = null; solved = false; rigKey = realKey = ''; picking = null; cp.m = null; cp.grab = null; compHome(); clear(table); clear(rig); mask.visible = false; dots.forEach(d => d.e.remove()); dots = []; $('chips').replaceChildren(); closeSheet(); hint('');
     holder.position.set(0, 0, 0); holder.quaternion.identity(); holder.scale.setScalar(1); model.position.set(0, 0, 0); S.mode = '3d'; dirty = true; if (!soft) ui();
   }
   async function enterXR() {
@@ -187,7 +220,7 @@
   function frame(now, xf) {
     Draw.time.value = now / 1000 % 1000; if (dirty && in3D()) build(); runs.forEach(f => f(now / 1000)); if (filK && filK.value < 1) filK.value = Math.min(1, filK.value + Math.min(.1, (now - prevT) / 1500)); prevT = now;
     holder.visible = in3D() && (S.mode !== 'xr' || placed); table.visible = S.mode === 'magnet'; if (S.mode !== 'hand') rig.visible = false;
-    if (S.mode === 'xr') { if (xr && xf) { const hit = xr.frame(xf, placed); if (!placed) hint(hit ? 'Chạm để đặt mô hình lên vòng tròn trắng.' : 'Quét chậm quanh mặt bàn.'); } holder.scale.setScalar(.04 * size); holder.rotation.set(0, orb.yaw, 0); model.position.y = model.userData.lift || 0; R.render(scene, cam); return; }
+    if (S.mode === 'xr') { if (xr && xf) { const hit = xr.frame(xf, placed); if (!placed) hint(hit ? 'Chạm để đặt mô hình lên vòng tròn trắng.' : 'Quét chậm quanh mặt bàn.'); } holder.scale.setScalar(.04 * size); holder.rotation.set(0, orb.yaw, 0); model.position.y = model.userData.lift || 0; runCompass(now); R.render(scene, cam); return; }
     const fresh = K.grab(); document.body.classList.toggle('feed', C.has && S.mode !== '3d');
     if (S.mode === '3d') { const c = Math.cos(orb.pitch), d = orb.dist * Math.max(1, 1.25 * H / W); cam.fov = 42; cam.position.set(Math.sin(orb.yaw) * c * d, Math.sin(orb.pitch) * d, Math.cos(orb.yaw) * c * d); cam.lookAt(0, 0, 0); light.position.copy(cam.position).add(p3.set(3, 8, 2)); cam.aspect = W / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); model.rotation.y = 0; }
     else { resizeCam(); light.position.set(3, 8, 6); }
@@ -198,7 +231,7 @@
     }
     if (S.mode === 'magnet' && C.has) { setTable(); if (fresh) detect(now); drawReal(now); if (!C.still && !picking) { const n = shown().length; hint(n ? (upright && K.tilt.up ? 'Đang coi nam châm song song với màn hình.' : '') : 'Hướng camera vào nam châm hai màu đỏ và xanh.'); } }
     if (S.mode === 'hand') { if (C.has) runHand(fresh); else rig.visible = false; }
-    R.render(scene, cam);
+    runCompass(now); R.render(scene, cam);
     for (const t of tags) { t.obj.updateWorldMatrix(true, false); place(t.e, p3.copy(t.v).applyMatrix4(t.obj.matrixWorld)); if (S.mode === 'hand' && !rig.visible) t.e.style.display = 'none'; }
     for (const d of dots) { const q = Phys.toWorld(d.m, ...ends(d.m)[d.i]); place(d.e, p3.set(q[0], 0, q[1]).applyMatrix4(tabM)); }
   }
@@ -208,17 +241,17 @@
   const btn = (t, f, o = {}) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; if (o.main) b.className = 'main'; if (o.on !== undefined) b.setAttribute('aria-pressed', !!o.on); if (o.id) b.id = o.id; return b; };
   const set = (k, v) => { S[k] = v; dirty = true; moved = true; rigKey = ''; ui(); };
   function bar() {
-    const m = S.mode, L = btn('Đường sức', () => set('lines', !S.lines), { on: S.lines }), F = btn('Từ phổ', () => set('fil', !S.fil), { on: S.fil }), X = btn('Thoát', () => xr ? xr.end() : leave()), M = btn('Tuỳ chỉnh', () => document.body.classList.toggle('open'), { id: 'more' });
+    const m = S.mode, L = btn('Đường sức', () => set('lines', !S.lines), { on: S.lines }), F = btn('Từ phổ', () => set('fil', !S.fil), { on: S.fil }), P = btn('Kim nam châm', () => { if (!S.comp) { compHome(); cp.m = null; } set('comp', !S.comp); }, { on: S.comp }), X = btn('Thoát', () => xr ? xr.end() : leave()), M = btn('Tuỳ chỉnh', () => document.body.classList.toggle('open'), { id: 'more' });
     const hold = btn(C.still ? (C.on ? 'Tiếp tục' : 'Mở camera') : 'Giữ hình', () => { if (C.still && !C.on) return enter(S.mode); if (!C.has) return; if (S.mode === 'magnet') freeze(!C.still); else { C.still = !C.still; bar(); } });
     const sz = document.createElement('label'); sz.className = 'tool'; sz.innerHTML = 'Cỡ <input type="range" min="0.3" max="3" step="0.05">'; sz.lastChild.value = size; sz.lastChild.oninput = e => size = +e.target.value;
     const rev = btn(isMag(S.src) ? 'Đảo cực' : 'Đảo chiều I', () => set('p', -S.p));
-    $('bar').replaceChildren(...(m === '3d' ? [isMag(S.src) ? btn('Dùng nam châm thật', () => enter('magnet', 'environment'), { main: 1 }) : btn('Dùng bàn tay thật', () => enter('hand', 'environment'), { main: 1 }), btn('Xem AR', () => { $('err').textContent = ''; $('dlg').showModal(); }), L, F, rev]
-      : m === 'magnet' ? [X, hold, L, F, M]
+    $('bar').replaceChildren(...(m === '3d' ? [isMag(S.src) ? btn('Dùng nam châm thật', () => enter('magnet', 'environment'), { main: 1 }) : btn('Dùng bàn tay thật', () => enter('hand', 'environment'), { main: 1 }), btn('Xem AR', () => { $('err').textContent = ''; $('dlg').showModal(); }), L, F, P, rev]
+      : m === 'magnet' ? [X, hold, L, F, P, M]
       : m === 'hand' ? [X, btn('Dây theo tay', () => { S.task = 'follow'; rigKey = ''; bar(); }, { on: S.task === 'follow' }), btn('Thử thách', () => { S.task = 'quiz'; goal = null; bar(); }, { on: S.task === 'quiz' }), ...(S.task === 'quiz' ? [btn('Câu khác', () => { newGoal(); bar(); }, { main: solved })] : []), hold, M]
-      : [sz, X, L, F, rev, M]));
+      : [sz, X, L, F, P, rev, M]));
   }
   const LEARN = {
-    bar: ['Từ phổ của nam châm thẳng', 'Mạt sắt bị từ hoá, mỗi mẩu thành một nam châm nhỏ và xếp dọc theo cảm ứng từ B. Hình ảnh đó là từ phổ.', ['Bên ngoài, đường sức đi ra từ cực N, đi vào cực S.', 'Bên trong thân (nét đứt), đường sức đi từ S sang N, nên mỗi đường là một vòng khép kín.', 'Gần hai cực đường sức dày: từ trường mạnh. Ra xa đường sức thưa: từ trường yếu.', 'Hai đường sức không bao giờ cắt nhau.']],
+    bar: ['Từ phổ của nam châm thẳng', 'Mạt sắt bị từ hoá, mỗi mẩu thành một nam châm nhỏ và xếp dọc theo cảm ứng từ B. Hình ảnh đó là từ phổ.', ['Bên ngoài, đường sức đi ra từ cực N, đi vào cực S.', 'Bên trong thân (nét đứt), đường sức đi từ S sang N, nên mỗi đường là một vòng khép kín.', 'Gần hai cực đường sức dày: từ trường mạnh. Ra xa đường sức thưa: từ trường yếu.', 'Hai đường sức không bao giờ cắt nhau.', 'Đặt kim nam châm nhỏ tại một điểm: kim nằm dọc theo đường sức, cực N của kim chỉ chiều đường sức.']],
     U: ['Từ phổ của nam châm chữ U', 'Hai cực ở gần nhau nên từ trường tập trung giữa hai nhánh.', ['Giữa hai cực, đường sức hướng từ N sang S.', 'Trong thân (nét đứt), đường sức vòng theo chữ U từ S về N rồi khép kín.', 'Ở khoảng giữa hai cực, đường sức gần như song song: từ trường gần đều.']],
     wire: ['Dòng điện trong dây dẫn thẳng', 'Đường sức là các đường tròn nằm trong mặt phẳng vuông góc với dây, có tâm trên dây.', ['Quy tắc nắm tay phải: ngón cái chỉ theo chiều dòng điện, bốn ngón khum lại chỉ chiều đường sức từ.', 'Càng xa dây, từ trường càng yếu.'], 'B = 2·10⁻⁷ · I / r'],
     loop: ['Dòng điện trong vòng dây tròn', 'Đường sức qua tâm vòng dây là đường thẳng trùng với trục. Các đường khác uốn quanh dây và khép kín.', ['Quy tắc nắm tay phải: khum bốn ngón theo chiều dòng điện trong vòng, ngón cái choãi ra chỉ chiều B trong lòng vòng dây.', 'Vòng dây có một mặt N (đường sức đi ra) và một mặt S (đường sức đi vào).'], 'B (tâm) = 2π·10⁻⁷ · I / R'],
@@ -229,7 +262,7 @@
     const [t, p, li, f] = LEARN[S.src]; $('learn').innerHTML = `<h2>${t}</h2><p>${p}</p><ul>${li.map(x => `<li>${x}</li>`).join('')}</ul>${f ? `<span class="f">${f}</span><p class="note">B tính bằng tesla (T), I bằng ampe (A), độ dài bằng mét (m).</p>` : ''}<h2>Câu hỏi nhanh</h2>`;
     for (const [q, a, k] of QUIZ) { const s = document.createElement('fieldset'), l = document.createElement('legend'); l.textContent = q; s.append(l, ...a.map((x, i) => { const b = btn(x, () => { s.querySelectorAll('button').forEach(z => { z.className = ''; z.removeAttribute('aria-label'); }); b.className = i === k ? 'ok' : 'no'; b.setAttribute('aria-label', x + (i === k ? ', đúng' : ', chưa đúng')); }); return b; })); $('learn').append(s); }
   }
-  function choose(k) { if (S.mode === 'magnet' || (S.mode === 'hand' && isMag(k))) leave(); S.src = k; if (S.mode === 'hand' && S.task === 'quiz') newGoal(); S.p = 1; learn(); set('src', k); }
+  function choose(k) { if (S.mode === 'magnet' || (S.mode === 'hand' && isMag(k))) leave(); S.src = k; compHome(); if (S.mode === 'hand' && S.task === 'quiz') newGoal(); S.p = 1; learn(); set('src', k); }
   function ui() {
     const m = S.mode, mag = isMag(S.src), b = document.body.classList; b.toggle('ar', m !== '3d'); b.toggle('magnet', m === 'magnet');
     $('kinds').replaceChildren(...Object.entries(KINDS).map(([k, t]) => btn(t, () => choose(k), { on: S.src === k && m !== 'magnet' })));
@@ -237,11 +270,11 @@
     $('realBox').hidden = m !== 'magnet'; $('handBox').hidden = m !== 'hand'; $('camBox').hidden = m !== 'magnet' && m !== 'hand'; $('sample').hidden = m !== 'magnet'; $('tiltBox').hidden = $('tiltNote').hidden = !!K.tilt.up;
     $('handTxt').textContent = (S.src === 'wire' ? 'Nắm bàn tay phải, ngón cái duỗi thẳng: ngón cái là chiều dòng điện, bốn ngón khum là chiều B.' : 'Khum bốn ngón tay phải theo chiều dòng điện, ngón cái duỗi ra là chiều B.') + ' Ở Thử thách, đặt tay sao cho khớp chiều dòng điện cho trước. Hình camera trước không lật gương, để tay phải vẫn là tay phải.';
     $('magBox').hidden = !mag; $('curBox').hidden = mag; $('seeBox').hidden = m === 'magnet'; $('nBox').hidden = S.src !== 'coil'; $('cFil').parentNode.hidden = m === 'hand'; $('tap').hidden = !S.fil || m === 'hand';
-    $('cLines').checked = S.lines; $('cFil').checked = S.fil; $('see').checked = S.see; $('dens').value = S.dens; $('densO').textContent = ['Rất ít', 'Ít', 'Vừa', 'Nhiều', 'Rất nhiều'][S.dens - 1]; $('I').value = S.I; $('IO').textContent = vi(S.I) + ' A'; $('N').value = S.N; $('NO').textContent = S.N + ' vòng'; $('tilt').value = S.tilt; $('tiltOut').textContent = S.tilt + '°';
+    $('cLines').checked = S.lines; $('cFil').checked = S.fil; $('see').checked = S.see; $('cComp').checked = S.comp; $('compBox').hidden = m === 'hand'; $('compH').hidden = !S.comp || m === 'magnet'; $('compY').value = S.compY; $('compO').textContent = S.compY ? vi(S.compY) : 'ngang tâm'; $('dens').value = S.dens; $('densO').textContent = ['Rất ít', 'Ít', 'Vừa', 'Nhiều', 'Rất nhiều'][S.dens - 1]; $('I').value = S.I; $('IO').textContent = vi(S.I) + ' A'; $('N').value = S.N; $('NO').textContent = S.N + ' vòng'; $('tilt').value = S.tilt; $('tiltOut').textContent = S.tilt + '°';
     document.querySelectorAll('#dim button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.d === S.dim)); numbers(); bar();
   }
   document.querySelectorAll('#tabs [data-t]').forEach(x => x.onclick = () => { S.tab = x.dataset.t; ui(); }); document.querySelectorAll('#dim button').forEach(x => x.onclick = () => set('dim', +x.dataset.d));
-  $('sheetX').onclick = closeSheet; $('cLines').onchange = e => set('lines', e.target.checked); $('cFil').onchange = e => set('fil', e.target.checked); $('see').onchange = e => set('see', e.target.checked); $('tap').onclick = () => { dirty = moved = true; };
+  $('sheetX').onclick = closeSheet; $('cLines').onchange = e => set('lines', e.target.checked); $('cFil').onchange = e => set('fil', e.target.checked); $('see').onchange = e => set('see', e.target.checked); $('cComp').onchange = e => set('comp', e.target.checked); $('compY').oninput = e => { S.compY = +e.target.value; ui(); }; $('tap').onclick = () => { dirty = moved = true; };
   for (const k of ['dens', 'I', 'N', 'tilt']) $(k).oninput = e => { set(k, +e.target.value); if (k === 'tilt' && C.still) { C.up = null; setTable(); if (mags.length && !mags.some(m => m.hand)) redetect(); } };
   $('addBar').onclick = () => addMag('bar'); $('addU').onclick = () => addMag('U'); $('flip').onclick = () => enter(S.mode, C.facing === 'user' ? 'environment' : 'user'); $('photo').onclick = () => $('file').click(); $('sample').onclick = () => { closeSheet(); S.tilt = 0; useImage(sampleMagnets()); ui(); };
   $('file').onchange = e => { const f = e.target.files[0]; if (!f) return; const i = new Image(); i.onload = () => { useImage(i); URL.revokeObjectURL(i.src); closeSheet(); }; i.onerror = () => hint('Không đọc được ảnh này. Hãy chọn ảnh JPG hoặc PNG.', 'no'); i.src = URL.createObjectURL(f); e.target.value = ''; };
@@ -254,11 +287,12 @@
 
   // Kéo để xoay, chụm hoặc lăn chuột để phóng
   const pts = new Map(); let pinch = 0; const gl = $('gl'), zoom = k => { if (S.mode === '3d') orb.dist = clamp(orb.dist * k, 5, 45); else size = clamp(size / k, .3, 3); };
-  gl.onpointerdown = e => { if (picking) { const b = view.getBoundingClientRect(); pickColor(e.clientX - b.left, e.clientY - b.top); return; } closeSheet(); gl.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); };
-  gl.onpointermove = e => { const o = pts.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; pts.set(e.pointerId, n); if (pts.size === 1) { orb.yaw += (n[0] - o[0]) * (S.mode === '3d' ? -.008 : .008); orb.pitch = clamp(orb.pitch + (n[1] - o[1]) * .008, -1.5, 1.5); } else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; } };
-  gl.onpointerup = gl.onpointercancel = e => { pts.delete(e.pointerId); pinch = 0; };
+  gl.onpointerdown = e => { if (picking) { const b = view.getBoundingClientRect(); pickColor(e.clientX - b.left, e.clientY - b.top); return; } closeSheet(); gl.setPointerCapture(e.pointerId); if (comp.visible && !pts.size && !cp.grab) { const b = view.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, c = compAt(); if (Math.hypot(x - c[0], y - c[1]) < Math.max(26, c[2] * 1.15)) { cp.grab = { id: e.pointerId, dx: c[0] - x, dy: c[1] - y }; return; } } pts.set(e.pointerId, [e.clientX, e.clientY]); };
+  gl.onpointermove = e => { if (cp.grab && cp.grab.id === e.pointerId) { const b = view.getBoundingClientRect(), p = compRay(e.clientX - b.left + cp.grab.dx, e.clientY - b.top + cp.grab.dy); if (p) compMove(...p); return; } const o = pts.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; pts.set(e.pointerId, n); if (pts.size === 1) { orb.yaw += (n[0] - o[0]) * (S.mode === '3d' ? -.008 : .008); orb.pitch = clamp(orb.pitch + (n[1] - o[1]) * .008, -1.5, 1.5); } else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; } };
+  gl.onpointerup = gl.onpointercancel = e => { if (cp.grab && cp.grab.id === e.pointerId) cp.grab = null; pts.delete(e.pointerId); pinch = 0; };
   gl.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false });
+  gl.onkeydown = e => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k || !comp.visible) return; e.preventDefault(); compMove(cp.x + k[0] * cp.r * .3, cp.z + k[1] * cp.r * .3); };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && C.on) C.video.play().catch(() => { }); });
   learn(); ui(); R.setAnimationLoop(frame);
-  window.App = { S, enter, leave, useImage, sampleMagnets, set, choose, orb, redetect, get mags() { return mags; }, get hand() { return hand; }, get rig() { return rig; }, screenUn, place3: (x, z) => { const v = new V3(x, 0, z).applyMatrix4(tabM).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; } };
+  window.App = { S, cp, compAt, compField, compMove, enter, leave, useImage, sampleMagnets, set, choose, orb, redetect, get mags() { return mags; }, get hand() { return hand; }, get rig() { return rig; }, screenUn, place3: (x, z) => { const v = new V3(x, 0, z).applyMatrix4(tabM).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; } };
 })();
