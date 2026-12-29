@@ -1,7 +1,7 @@
 (function () {
   const $ = id => document.getElementById(id), V3 = THREE.Vector3, K = ARKit, C = K.cam, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), vi = (x, d = 3) => x.toLocaleString('vi-VN', { maximumSignificantDigits: d });
   const KINDS = { bar: 'Nam châm thẳng', U: 'Nam châm chữ\u00a0U', pair: 'Hai nam châm', wire: 'Dây dẫn thẳng', loop: 'Vòng dây tròn', coil: 'Ống dây' }, isMag = k => ['bar', 'U', 'pair'].includes(k);
-  const S = { src: 'bar', mode: '3d', dim: 3, lines: true, fil: false, dens: 3, see: true, I: 5, N: 10, p: 1, tilt: 0, task: 'follow', tab: 'set', comp: true, compY: 0, same: true, gap: 1.52 };
+  const S = { src: 'bar', mode: '3d', dim: 3, lines: false, fil: false, dens: 3, see: true, I: 5, N: 10, p: 1, tilt: 0, task: 'follow', tab: 'set', comp: false, compY: 0, same: true, gap: 1.52 };
 
   /* ---------- Khung vẽ ---------- */
   const view = $('view'), R = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, alpha: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .05, 200), light = new THREE.DirectionalLight(0xffffff, 2.2);
@@ -37,7 +37,7 @@
         : { at: (u, v) => { Phys.coilB(c, v, u, b); return [b[1], b[0]]; }, pos: (u, v) => [0, u, v], U: 6, V: 4.4, unit: .42, ref: (S.src === 'loop' ? 8 : 24) / S.I, plate: .9 });
       const ax = new THREE.Group(); if (S.p < 0) ax.rotation.x = Math.PI; g.add(ax); const h = (c.H || 0) / 2;
       if (w) { tag('I', 'I', ax, [.6, 3.9, 0]); if (S.lines) tag('B', 'B', g, [3.2, 0, 3.2]); }
-      else { const a = Draw.axisArrow(2, .07, Draw.LINE); a.position.y = h + .5; ax.add(a); tag('B', 'B', ax, [0, h + 3.5, 0]); tag('I', 'I', g, [0, h, c.R + (c.H ? 1.4 : .6)]); }
+      else { if (S.lines) { const a = Draw.axisArrow(2, .07, Draw.LINE); a.position.y = h + .5; ax.add(a); tag('B', 'B', ax, [0, h + 3.5, 0]); } tag('I', 'I', g, [0, h, c.R + (c.H ? 1.4 : .6)]); }
     }
     model.userData.lift = { bar: .45, U: .55, pair: .4, wire: 2.7, loop: 2, coil: 1.3 }[S.src];
   }
@@ -230,7 +230,7 @@
       if (now - C.seen < 700) { holder.scale.setScalar(.34 * size); model.position.y = model.userData.lift || 0; model.rotation.y = orb.yaw - .5; }
       else { holder.position.set(0, 0, -10); holder.rotation.set(orb.pitch, 0, 0); holder.scale.setScalar(.5 * size * Math.min(1, W / H * 1.3)); model.position.y = 0; model.rotation.y = orb.yaw; }
     }
-    if (S.mode === 'magnet' && C.has) { setTable(); if (fresh) detect(now); drawReal(now); if (!C.still && !picking) { const n = shown().length; hint(n ? (upright && K.tilt.up ? 'Đang coi nam châm song song với màn hình.' : '') : 'Hướng camera vào nam châm hai màu đỏ và xanh.'); } }
+    if (S.mode === 'magnet' && C.has) { setTable(); if (fresh) detect(now); drawReal(now); if (!C.still && !picking) { const n = shown().length; hint(n ? (upright && K.tilt.up ? 'Đang coi nam châm song song với màn hình.' : S.lines || S.fil || S.comp ? '' : `Đã nhận ${n} nam châm. Chọn Đường sức, Từ phổ hoặc Kim nam châm để xem.`) : 'Hướng camera vào nam châm hai màu đỏ và xanh.'); } }
     if (S.mode === 'hand') { if (C.has) runHand(fresh); else rig.visible = false; }
     runCompass(now); R.render(scene, cam);
     for (const t of tags) { t.obj.updateWorldMatrix(true, false); place(t.e, p3.copy(t.v).applyMatrix4(t.obj.matrixWorld)); if (S.mode === 'hand' && !rig.visible) t.e.style.display = 'none'; }
@@ -248,7 +248,7 @@
     const rev = btn(isMag(S.src) ? 'Đảo cực' : 'Đảo chiều I', () => set('p', -S.p));
     $('bar').replaceChildren(...(m === '3d' ? [isMag(S.src) ? btn('Dùng nam châm thật', () => enter('magnet', 'environment'), { main: 1 }) : btn('Dùng bàn tay thật', () => enter('hand', 'environment'), { main: 1 }), btn('Xem AR', () => { $('err').textContent = ''; $('dlg').showModal(); }), L, F, P, rev]
       : m === 'magnet' ? [X, hold, L, F, P, M]
-      : m === 'hand' ? [X, btn('Dây theo tay', () => { S.task = 'follow'; rigKey = ''; bar(); }, { on: S.task === 'follow' }), btn('Thử thách', () => { S.task = 'quiz'; goal = null; bar(); }, { on: S.task === 'quiz' }), ...(S.task === 'quiz' ? [btn('Câu khác', () => { newGoal(); bar(); }, { main: solved })] : []), hold, M]
+      : m === 'hand' ? [X, btn('Dây theo tay', () => { S.task = 'follow'; rigKey = ''; bar(); }, { on: S.task === 'follow' }), btn('Thử thách', () => { S.task = 'quiz'; goal = null; bar(); }, { on: S.task === 'quiz' }), ...(S.task === 'quiz' ? [btn('Câu khác', () => { newGoal(); bar(); }, { main: solved })] : []), L, hold, M]
       : [sz, X, L, F, P, rev, M]));
   }
   const LEARN = {

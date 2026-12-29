@@ -8,6 +8,8 @@ Thí nghiệm thực tế ảo tăng cường về từ trường, chạy ngay t
 
 ## Sáu nguồn từ trường
 
+Khi vừa mở, chương trình chỉ hiện nam châm hoặc dây dẫn. Bấm *Đường sức*, *Từ phổ* hoặc *Kim nam châm* để hiện từng phần.
+
 | Nguồn | Xem được gì |
 |---|---|
 | Nam châm thẳng, nam châm chữ U | Đường sức ra N vào S ở ngoài, nét đứt từ S về N trong thân; từ phổ mạt sắt; đảo cực |
@@ -21,11 +23,11 @@ Nút *Từ phổ* rắc mạt sắt lên tấm nhựa rồi gõ nhẹ để mạ
 
 Bật *Kim nam châm* rồi kéo kim tới bất kì chỗ nào trong từ trường. Kim dao động rồi nằm yên dọc theo đường sức, đầu đỏ (cực N) chỉ chiều đường sức tại đó. Dùng được với cả sáu nguồn, khi xem AR và với nam châm thật trên camera (từ trường của mọi nam châm cộng lại). Ở mô hình 3D, thanh *Độ cao của kim* đưa kim lên trên hoặc xuống dưới nguồn.
 
-Gợi ý: tắt *Đường sức*, cho học sinh dời kim để đoán chiều đường sức, rồi bật lại để đối chiếu.
+Gợi ý: chỉ bật *Kim nam châm*, cho học sinh dời kim để đoán chiều đường sức, rồi bật *Đường sức* để đối chiếu.
 
 ## Nam châm thật
 
-Bấm **Dùng nam châm thật**, hướng camera vào nam châm đặt trên bàn. Máy nhận nam châm thẳng và chữ U sơn hai màu (N đỏ, S xanh), vẽ đường sức ngay lên hình nam châm thật. Nhận được tối đa 8 nam châm cùng lúc; từ trường của chúng được cộng lại nên thấy được hút, đẩy và chỗ từ trường triệt tiêu.
+Bấm **Dùng nam châm thật**, hướng camera vào nam châm đặt trên bàn. Máy nhận nam châm thẳng và chữ U sơn hai màu (N đỏ, S xanh), rồi vẽ đường sức, từ phổ ngay lên hình nam châm thật khi bật các nút tương ứng. Nhận được tối đa 8 nam châm cùng lúc; từ trường của chúng được cộng lại nên thấy được hút, đẩy và chỗ từ trường triệt tiêu.
 
 - **Nam châm màu khác:** mở *Tuỳ chỉnh*, bấm *Lấy màu cực N*, *Lấy màu cực S* rồi chạm vào cực tương ứng.
 - **Nam châm không sơn màu:** bấm *Thêm nam châm*, kéo các chấm N, S vào hai cực trên hình.
@@ -40,7 +42,7 @@ Nên đặt nam châm trên nền sáng, ít màu đỏ và xanh, các nam châm
 Chọn dây thẳng, vòng dây hoặc ống dây rồi bấm **Dùng bàn tay thật**.
 
 - **Dây theo tay:** nắm tay phải trước camera, dây dẫn hiện ra trong lòng bàn tay, ngón cái và bốn ngón khum được gắn mũi tên I và B.
-- **Thử thách:** máy cho trước chiều dòng điện, học sinh đặt tay phải cho đúng thì đường sức từ mới hiện.
+- **Thử thách:** máy cho trước chiều dòng điện, học sinh đặt tay phải cho đúng thì chiều B (và đường sức từ, nếu đang bật *Đường sức*) mới hiện.
 - Máy phân biệt tay trái và tay phải, và nhắc khi dùng nhầm tay.
 - Không dùng camera được thì chọn ảnh chụp bàn tay có sẵn.
 
